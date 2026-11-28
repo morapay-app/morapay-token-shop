@@ -2,7 +2,7 @@ export type ChainInfo = {
   chainId: number;
   name: string;
   shortName: string;
-  kind: "evm" | "solana" | "xrpl" | "pi" | "other";
+  kind: "evm" | "solana" | "xrpl" | "pi" | "tron" | "other";
   explorerTx: (hash: string) => string;
   explorerAddress: (address: string) => string;
 };
@@ -80,6 +80,15 @@ const chains: Record<number, ChainInfo> = {
     explorerTx: (h) => `https://livenet.xrpl.org/transactions/${h}`,
     explorerAddress: (a) => `https://livenet.xrpl.org/accounts/${a}`,
   },
+  /** Tron mainnet (T… base58 accounts). Internal id used by Morapay core. */
+  728126428: {
+    chainId: 728126428,
+    name: "Tron",
+    shortName: "Tron",
+    kind: "tron",
+    explorerTx: (h) => `https://tronscan.org/#/transaction/${h}`,
+    explorerAddress: (a) => `https://tronscan.org/#/address/${a}`,
+  },
   /** Pi Network mainnet (Stellar protocol, G… accounts, text memos). Internal id used by Morapay core. */
   31415926: {
     chainId: 31415926,
@@ -92,6 +101,7 @@ const chains: Record<number, ChainInfo> = {
 };
 
 export const PI_CHAIN_ID = 31415926;
+export const TRON_CHAIN_ID = 728126428;
 
 export function getChain(chainId: number): ChainInfo | undefined {
   return chains[chainId];

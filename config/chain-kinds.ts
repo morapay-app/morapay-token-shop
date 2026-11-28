@@ -100,6 +100,27 @@ const CHAIN_KINDS: Record<ChainKind, ChainKindSpec> = {
       faq: "A Pi Network wallet. Its address starts with G.",
     },
   },
+  tron: {
+    native: {
+      // Core lists native TRX under the Tron system address id.
+      contract: "T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb",
+      label: "Tron",
+      decimals: 6,
+      listedSymbol: "TRX",
+    },
+    nativeOnlyNote: (ticker, chainName) => `Native ${ticker} on ${chainName}.`,
+    depositReference: "none",
+    payoutTag: false,
+    isTxHash: isBareTxHash,
+    wallet: {
+      buyLabel: () => "Your Tron wallet address",
+      buyPlaceholder: "T…",
+      buyHelp: { text: "Your Tron address starts with T." },
+      sellLabel: "Your Tron wallet",
+      sellPlaceholder: "T…",
+      faq: "Any Tron wallet (TronLink, Trust Wallet, or an exchange). Its address starts with T.",
+    },
+  },
   other: base,
 };
 

@@ -119,7 +119,7 @@ function checkTokenContract(
   }
   const native = chainKindSpec(chain).native;
   if (native) {
-    if (contract.toLowerCase() !== native.contract) {
+    if (contract.toLowerCase() !== native.contract.toLowerCase()) {
       ctx.addIssue({
         code: "custom",
         message: `${native.label} native asset token.contract must be "${native.contract}"`,
@@ -163,6 +163,11 @@ export const ShopConfigSchema = z
       headline: z.string().default("Buy ${ticker} with mobile money or bank"),
       subline: z.string().optional(),
     }),
+    /**
+     * `transaction-only`: home and /sell show only the buy/sell card, centred, with no hero,
+     * stage, sections or footer. `full` (default) is the normal shop page.
+     */
+    layout: z.enum(["full", "transaction-only"]).default("full"),
     /** Replaces the community defaults in lib/shop-copy.ts. */
     copy: z
       .object({

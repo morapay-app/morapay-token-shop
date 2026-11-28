@@ -12,6 +12,7 @@ import "./themes/wikicat.css";
 import "./themes/widget-surface.css";
 import "./themes/simple.css";
 import "./themes/pi.css";
+import "./themes/transaction.css";
 
 // Self-hosted: next/font/google intermittently crashes CI when Google
 // returns extensionless /l/font?kit= URLs (vercel/next.js#99114).
