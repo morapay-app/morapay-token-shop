@@ -3,11 +3,13 @@ import { shopConfig } from "@/shop.config";
 import { RiskDisclaimer } from "@/components/RiskDisclaimer";
 import { SellWidget } from "@/components/SellWidget/SellWidget";
 import { ShopMain } from "@/components/ShopMain";
+import { TransactionCard } from "@/components/TransactionCard/TransactionCard";
 
 export default function SellPage() {
   if (!shopConfig.sell.enabled) {
     redirect("/");
   }
+  if (shopConfig.layout === "transaction-only") return <TransactionCard initial="sell" />;
 
   return (
     <ShopMain page="sell">

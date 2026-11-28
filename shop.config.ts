@@ -9,6 +9,7 @@ import griotConfig from "./examples/griot.config";
 import ipodConfig from "./examples/ipod.config";
 import milanConfig from "./examples/milan.config";
 import piConfig from "./examples/pi.config";
+import trxConfig from "./examples/trx.config";
 import wikicatConfig from "./examples/wikicat.config";
 import xrpConfig from "./examples/xrp.config";
 
@@ -18,6 +19,7 @@ const SHOPS = [
   ipodConfig,
   milanConfig,
   piConfig,
+  trxConfig,
   wikicatConfig,
   xrpConfig,
 ];

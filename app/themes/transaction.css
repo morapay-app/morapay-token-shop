@@ -1,0 +1,65 @@
+/* ---- layout: "transaction-only" — one centred buy/sell card, nothing else ---- */
+.shop-transaction-only {
+  min-height: 100dvh;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: max(2rem, env(safe-area-inset-top)) 1rem max(2rem, env(safe-area-inset-bottom));
+  background: var(--mp-canvas, #f4f5f7);
+}
+
+@media (min-height: 760px) {
+  .shop-transaction-only {
+    align-items: center;
+  }
+}
+
+.shop-transaction-only .tx-card {
+  width: 100%;
+  max-width: 440px;
+}
+
+.shop-transaction-only .tx-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.shop-transaction-only .tx-card-logo {
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+}
+
+.shop-transaction-only .tx-card-ticker {
+  font-weight: 800;
+  font-size: 1.05rem;
+}
+
+.shop-transaction-only .tx-card-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  margin-bottom: 0.75rem;
+  border-radius: 9999px;
+  background: var(--mp-subcard, #e9ebee);
+}
+
+.shop-transaction-only .tx-card-tab {
+  border: 0;
+  border-radius: 9999px;
+  padding: 0.55rem 0;
+  font-weight: 700;
+  background: transparent;
+  color: var(--mp-text-muted, #5c6670);
+  cursor: pointer;
+}
+
+.shop-transaction-only .tx-card-tab-active {
+  background: var(--mp-card, #ffffff);
+  color: var(--mp-text, #0f172a);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+}

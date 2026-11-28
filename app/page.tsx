@@ -6,8 +6,10 @@ import { Faq } from "@/components/Faq";
 import { HOMES } from "@/components/themes";
 import { resolveHomeLayoutVariant, THEMES } from "@/config/themes";
 import { shopConfig } from "@/shop.config";
+import { TransactionCard } from "@/components/TransactionCard/TransactionCard";
 
 export default function HomePage() {
+  if (shopConfig.layout === "transaction-only") return <TransactionCard />;
   const headline = shopConfig.brand.headline.replace(
     "${ticker}",
     `$${shopConfig.token.ticker}`,
