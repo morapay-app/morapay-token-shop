@@ -61,3 +61,10 @@ describe("resolveBrandMetadataIcons", () => {
     ).toBe("/brand/ipod/favicon.ico");
   });
 });
+describe("TRX shop icon", () => {
+  it("uses its own svg icon, never the root default", async () => {
+    const trx = (await import("@/examples/trx.config")).default;
+    expect(resolveBrandFaviconPath("trx", trx.brand.favicon)).toBe("/brand/trx/favicon.svg");
+    expect(resolveBrandFaviconPath("trx")).toBe("/brand/trx/favicon.svg");
+  });
+});

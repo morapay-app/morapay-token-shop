@@ -21,15 +21,11 @@ export function resolveBrandFaviconPath(
 ): string {
   if (favicon) return favicon;
 
-  const perShopFile = path.join(
-    process.cwd(),
-    "public",
-    "brand",
-    shopId,
-    "favicon.ico",
-  );
-  if (existsSync(perShopFile)) {
-    return `/brand/${shopId}/favicon.ico`;
+  // A shop's own icon (ico or svg) always beats the root default, which is another shop's.
+  for (const file of ["favicon.ico", "favicon.svg"]) {
+    if (existsSync(path.join(process.cwd(), "public", "brand", shopId, file))) {
+      return `/brand/${shopId}/${file}`;
+    }
   }
   return ROOT_BRAND_FAVICON;
 }
@@ -81,8 +77,9 @@ export function resolveBrandMetadataIcons(
   const apple = resolveBrandAppleIconPath(shopId, primary);
   const svg = resolveBrandFaviconSvgPath(shopId);
 
-  const icon: ResolvedBrandIcons["icon"] =
-    svg != null
+  const icon: ResolvedBrandIcons["icon"] = primary.endsWith(".svg")
+    ? [{ url: primary, type: "image/svg+xml" }]
+    : svg != null
       ? [
           { url: svg, type: "image/svg+xml" },
           { url: primary, type: "image/x-icon" },
