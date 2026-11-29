@@ -103,6 +103,23 @@ export function BuyWidget() {
   const pollStarted = useRef<number | null>(null);
   const [ticker, setTicker] = useState("");
 
+  /** Finished order: stop tracking it and start fresh on the amount screen. */
+  function startNewOrder() {
+    if (pollTimer.current) clearTimeout(pollTimer.current);
+    pollStarted.current = null;
+    try {
+      localStorage.removeItem("mp_order");
+    } catch {
+      /* ignore */
+    }
+    setWaitStartedAt(null);
+    setQuoteError(null);
+    dispatch({
+      type: "HYDRATE",
+      payload: { ...initialBuyState(state.country, state.currency), fallback: state.fallback },
+    });
+  }
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const country = params.get("country");
@@ -618,6 +635,7 @@ export function BuyWidget() {
           waitStartedAt={waitStartedAt}
           onWaitTimeout={markWaitTimedOut}
           onRetry={() => dispatch({ type: "GOTO", step: "amount" })}
+          onNewOrder={startNewOrder}
         />
       )}
     </div>
