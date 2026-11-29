@@ -16,6 +16,8 @@ export type ChainKindSpec = {
     listedAs?: readonly string[];
     listedSymbol?: string;
   };
+  /** Tokens this chain also carries beside its coin (e.g. TRC-20 on Tron): their contract shape. */
+  tokens?: { contract: RegExp };
   /** Replaces the contract block on the token card. */
   nativeOnlyNote?: (ticker: string, chainName: string) => string;
   /** What a sell deposit must carry so it is matched to its order. */
@@ -108,6 +110,7 @@ const CHAIN_KINDS: Record<ChainKind, ChainKindSpec> = {
       decimals: 6,
       listedSymbol: "TRX",
     },
+    tokens: { contract: /^T[1-9A-HJ-NP-Za-km-z]{33}$/ },
     nativeOnlyNote: (ticker, chainName) => `Native ${ticker} on ${chainName}.`,
     depositReference: "none",
     payoutTag: false,
@@ -127,4 +130,12 @@ const CHAIN_KINDS: Record<ChainKind, ChainKindSpec> = {
 /** Unknown chains fall back to the plain EVM-style copy. */
 export function chainKindSpec(chain: ChainInfo | undefined): ChainKindSpec {
   return chain ? CHAIN_KINDS[chain.kind] : base;
+}
+
+/** True when `contract` is this chain's coin (its native id or an alias core lists it under). */
+export function isNativeAsset(spec: ChainKindSpec, contract: string): boolean {
+  const native = spec.native;
+  if (!native) return false;
+  const c = contract.toLowerCase();
+  return c === native.contract.toLowerCase() || native.listedAs?.some((a) => a.toLowerCase() === c) === true;
 }

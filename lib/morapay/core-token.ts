@@ -1,5 +1,5 @@
 import { getChain } from "@/config/chains";
-import { chainKindSpec } from "@/config/chain-kinds";
+import { chainKindSpec, isNativeAsset } from "@/config/chain-kinds";
 
 const NATIVE_XRP_CONTRACT = "xrp";
 /** Morapay core rejects token addresses shorter than 8 characters. */
@@ -10,7 +10,8 @@ export function merchantCoreTokenAddress(
   chainId: number,
   contractOrMint: string,
 ): string | undefined {
-  if (chainKindSpec(getChain(chainId)).native) return undefined;
+  const spec = chainKindSpec(getChain(chainId));
+  if (spec.native && (isNativeAsset(spec, contractOrMint) || !spec.tokens?.contract.test(contractOrMint))) return undefined;
   if (contractOrMint.toLowerCase() === NATIVE_XRP_CONTRACT) return undefined;
   if (contractOrMint.length < CORE_MIN_TOKEN_ADDRESS_LEN) return undefined;
   return contractOrMint;

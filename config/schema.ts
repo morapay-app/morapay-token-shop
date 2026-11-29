@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { getChain } from "./chains";
-import { chainKindSpec } from "./chain-kinds";
+import { chainKindSpec, isNativeAsset } from "./chain-kinds";
 
 const hexColor = z.string().regex(/^#([0-9a-f]{6})$/i);
 
@@ -117,7 +117,9 @@ function checkTokenContract(
       path: [...path, "contract"],
     });
   }
-  const native = chainKindSpec(chain).native;
+  const spec = chainKindSpec(chain);
+  const native = spec.native;
+  if (native && !isNativeAsset(spec, contract) && spec.tokens?.contract.test(contract)) return;
   if (native) {
     if (contract.toLowerCase() !== native.contract.toLowerCase()) {
       ctx.addIssue({

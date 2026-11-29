@@ -111,7 +111,7 @@ describe("config and helpers", () => {
     expect(findShopToken(pi, null)?.ticker).toBe("PI");
     expect(findShopToken(pi, "pcm")).toMatchObject({ contract: PCM, chainName: "Optimism", buyCaps: { GHS: { maxFiat: 1500 } } });
     expect(findShopToken(pi, "MILAN")).toBeNull();
-    for (const name of ["amem", "griot", "ipod", "milan", "trx", "wikicat", "xrp"]) {
+    for (const name of ["amem", "griot", "ipod", "milan", "wikicat", "xrp"]) {
       const shop = ShopConfigSchema.parse((await import(`@/examples/${name}.config.ts`)).default);
       expect(shop.extraTokens).toEqual([]);
       expect(shopTokens(shop)).toHaveLength(1);
