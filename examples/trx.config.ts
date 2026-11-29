@@ -3,7 +3,7 @@ import type { ShopConfigInput } from "@/config/schema";
 import { envSiteUrl } from "@/lib/site-url";
 
 /**
- * Native TRX on Tron, internal chainId 728126428 (core lists it under the Tron system address id).
+ * Native TRX and USDT (TRC-20) on Tron, internal chainId 728126428 (core lists it under the Tron system address id).
  * Buys deliver over NEAR Intents (core needs NEAR_INTENTS_ENABLED); core's floor is $10 of USDC sent.
  * Sells stay off until core takes the Tron refund address on merchant sells.
  */
@@ -21,6 +21,27 @@ const trxConfig = {
     description: "Buy TRX on Tron with mobile money or bank transfer.",
     explorerTokenUrl: "https://tronscan.org/",
   },
+  extraTokens: [
+    {
+      name: "Tether USD",
+      ticker: "USDT",
+      chainId: 728126428,
+      contract: "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
+      decimals: 6,
+      logo: "/brand/trx/usdt.svg",
+      description: "Buy USDT on Tron with mobile money or bank transfer.",
+      explorerTokenUrl: "https://tronscan.org/#/token20/TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
+      label: "USDT · Tron",
+      buy: {
+        enabled: true,
+        caps: {
+          GHS: { minFiat: 350, maxFiat: 2900 },
+          NGN: { minFiat: 36000, maxFiat: 5000000 },
+        },
+      },
+      sell: { enabled: false },
+    },
+  ],
   brand: {
     accent: "#EB0029",
     accentText: "#FFFFFF",

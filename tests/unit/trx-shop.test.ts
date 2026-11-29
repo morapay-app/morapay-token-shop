@@ -5,6 +5,7 @@ import { ShopConfigSchema, lintShopConfig } from "@/config/schema";
 import { getChain } from "@/config/chains";
 import { chainKindSpec } from "@/config/chain-kinds";
 import { merchantCoreTokenAddress } from "@/lib/morapay/core-token";
+import { isTokenSupported, type RampConfig } from "@/lib/morapay/ramp";
 import { isValidTronAddress, validateWalletAddress } from "@/lib/validate/address";
 
 describe("TRX shop", () => {
@@ -15,6 +16,24 @@ describe("TRX shop", () => {
     expect(shop.token).toMatchObject({ ticker: "TRX", chainId: 728126428, decimals: 6 });
     expect(shop.countries.list.map((c) => c.currency)).toEqual(["GHS", "NGN"]);
     expect(getChain(728126428)?.kind).toBe("tron");
+  });
+
+  it("also offers USDT (TRC-20) on Tron for buys, sent to core with its contract", () => {
+    const usdt = ShopConfigSchema.parse(trx).extraTokens.find((t) => t.ticker === "USDT");
+    expect(usdt).toMatchObject({ chainId: 728126428, contract: "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t", decimals: 6 });
+    expect(usdt?.buy.enabled).toBe(true);
+    expect(usdt?.sell.enabled).toBe(false);
+    expect(merchantCoreTokenAddress(728126428, "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t")).toBe("TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t");
+  });
+
+  it("a TRX listing does not make USDT on Tron supported, and the other way round", () => {
+    const only = (symbol: string, tokenAddress: string) =>
+      ({ supportedOnrampTargets: [{ chainId: 728126428, symbol, tokenAddress }] }) as unknown as RampConfig;
+    const USDT = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t";
+    expect(isTokenSupported(only("TRX", "native"), 728126428, trx.token.contract)).toBe(true);
+    expect(isTokenSupported(only("TRX", "native"), 728126428, USDT)).toBe(false);
+    expect(isTokenSupported(only("USDT", USDT), 728126428, USDT)).toBe(true);
+    expect(isTokenSupported(only("USDT", USDT), 728126428, trx.token.contract)).toBe(false);
   });
 
   it("other shops keep the full layout", () => {

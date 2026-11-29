@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { walletAddressesEqual } from "@/lib/validate/address";
 import { getChain } from "@/config/chains";
-import { chainKindSpec } from "@/config/chain-kinds";
+import { chainKindSpec, isNativeAsset } from "@/config/chain-kinds";
 import { merchantCoreTokenAddress } from "@/lib/morapay/core-token";
 import { morapayFetch } from "./client";
 import {
@@ -587,7 +587,9 @@ export function isTokenSupported(
   tokenAddress: string,
 ): boolean {
   const needle = tokenAddress.toLowerCase();
-  const native = chainKindSpec(getChain(chainId)).native;
+  const spec = chainKindSpec(getChain(chainId));
+  // The coin may be listed under another id or only by symbol; a token on the same chain may not.
+  const native = isNativeAsset(spec, tokenAddress) ? spec.native : undefined;
   return config.supportedOnrampTargets.some((t) => {
     if (t.chainId !== chainId) return false;
     const listed = t.tokenAddress.toLowerCase();
