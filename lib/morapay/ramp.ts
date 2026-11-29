@@ -528,6 +528,11 @@ export function buildInitiateOfframpPayload(
   if (sourceTokenAddress) {
     payload.sourceTokenAddress = sourceTokenAddress;
   }
+  // Tron sells go through a swap provider that refunds to the customer's own Tron address: the
+  // wallet they send from (already validated as a Tron address for this chain).
+  if (getChain(chainId)?.kind === "tron" && typeof body.wallet_address === "string" && body.wallet_address) {
+    payload.refundAddress = body.wallet_address;
+  }
 
   return payload;
 }

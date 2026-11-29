@@ -22,7 +22,7 @@ describe("TRX shop", () => {
     const usdt = ShopConfigSchema.parse(trx).extraTokens.find((t) => t.ticker === "USDT");
     expect(usdt).toMatchObject({ chainId: 728126428, contract: "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t", decimals: 6 });
     expect(usdt?.buy.enabled).toBe(true);
-    expect(usdt?.sell.enabled).toBe(false);
+    expect(usdt?.sell.enabled).toBe(true);
     expect(merchantCoreTokenAddress(728126428, "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t")).toBe("TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t");
   });
 
@@ -55,5 +55,22 @@ describe("TRX shop", () => {
     });
     expect(validateWalletAddress(trx.token.contract, 728126428, trx.token.contract).ok).toBe(false);
     expect(validateWalletAddress("rPT1Sjq2YGrBMTttX4GZHjKu9dyfzbpAYe", 728126428).ok).toBe(false);
+  });
+});
+
+describe("TRX shop sells", () => {
+  it("sends the customer's own Tron wallet as the refund address, only on Tron", async () => {
+    const { buildInitiateOfframpPayload } = await import("@/lib/morapay/ramp");
+    const tron = buildInitiateOfframpPayload({
+      currency: "NGN", token_amount: "110", wallet_address: "TLa2f6VPqDgRE67v1736s7bJ8Ray5wYjU7",
+      source_chain_id: 728126428, source_token_symbol: "USDT", source_token_address: "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
+    });
+    expect(tron.refundAddress).toBe("TLa2f6VPqDgRE67v1736s7bJ8Ray5wYjU7");
+    expect(tron.sourceTokenAddress).toBe("TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t");
+    const base = buildInitiateOfframpPayload({
+      currency: "NGN", token_amount: "10", wallet_address: "0x2527d02599ba641c19fea793cd0f167589a0f10d",
+      source_chain_id: 8453, source_token_symbol: "USDC",
+    });
+    expect(base.refundAddress).toBeUndefined();
   });
 });

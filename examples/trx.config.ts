@@ -5,7 +5,7 @@ import { envSiteUrl } from "@/lib/site-url";
 /**
  * Native TRX and USDT (TRC-20) on Tron, internal chainId 728126428 (core lists it under the Tron system address id).
  * Buys deliver over NEAR Intents (core needs NEAR_INTENTS_ENABLED); core's floor is $10 of USDC sent.
- * Sells stay off until core takes the Tron refund address on merchant sells.
+ * Sells: the customer's own Tron wallet is the refund address; the swap leg needs about $105 or more.
  */
 const trxConfig = {
   shopId: "trx",
@@ -39,7 +39,7 @@ const trxConfig = {
           NGN: { minFiat: 36000, maxFiat: 5000000 },
         },
       },
-      sell: { enabled: false },
+      sell: { enabled: true, minToken: 110, maxToken: 5000 },
     },
   ],
   brand: {
@@ -57,7 +57,7 @@ const trxConfig = {
       nigeria({ caps: { minFiat: 16000, maxFiat: 5000000 } }),
     ],
   },
-  sell: { enabled: false },
+  sell: { enabled: true, minToken: 370, maxToken: 16000 },
   fees: { showFeeLine: true },
   telegram: {
     deskUrl: "https://t.me/morapay",
