@@ -44,6 +44,7 @@ const trxConfig = {
   ],
   brand: {
     accent: "#EB0029",
+    favicon: "/brand/trx/favicon.svg",
     accentText: "#FFFFFF",
     heroBg: "#FFFFFF",
     overridePrimary: true,

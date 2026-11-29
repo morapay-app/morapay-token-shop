@@ -12,7 +12,7 @@ export async function GET() {
   const body = await readFile(filePath);
   return new Response(body, {
     headers: {
-      "Content-Type": "image/x-icon",
+      "Content-Type": filePath.endsWith(".svg") ? "image/svg+xml" : "image/x-icon",
       "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800",
     },
   });
