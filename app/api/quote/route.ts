@@ -61,8 +61,27 @@ export async function POST(req: Request) {
         shop,
         token,
       );
-      if (boundsErr) {
+      if (boundsErr?.code === "amount.above_max") {
         return jsonErr(boundsErr, boundsErr.status);
+      }
+      if (boundsErr) {
+        // Below the minimum: still show the price; the order step enforces the limits.
+        try {
+          const quote = await getQuote(
+            {
+              action: "ONRAMP",
+              inputAmount: body.inputAmount,
+              inputCurrency: body.inputCurrency,
+              outputCurrency: token.ticker,
+              chain: String(token.chainId),
+              tokenAddress: token.contract,
+            },
+            { buyerIp: ip },
+          );
+          return jsonOk(quote);
+        } catch {
+          return jsonErr(boundsErr, boundsErr.status);
+        }
       }
     }
 

@@ -24,6 +24,22 @@ type Props = {
   quoteOnly?: boolean;
 };
 
+/** Quick amounts inside the limits; when the presets sit below the minimum, a ladder from it. */
+export function chipAmounts(presets: number[], limits?: { minFiat: number; maxFiat: number }): number[] {
+  if (!limits) return presets;
+  const inside = presets.filter((q) => q >= limits.minFiat && q <= limits.maxFiat);
+  if (inside.length >= 3) return inside;
+  const ladder = [1, 2, 4, 10]
+    .map((m) => niceRound(limits.minFiat * m))
+    .filter((q) => q <= limits.maxFiat);
+  return [...new Set(ladder)];
+}
+
+function niceRound(n: number): number {
+  const step = n >= 10000 ? 1000 : n >= 1000 ? 100 : n >= 100 ? 50 : 10;
+  return Math.ceil(n / step) * step;
+}
+
 export function AmountStep(props: Props) {
   // A chip is active only after a tap, and only while the amount still matches it.
   const [chip, setChip] = useState<number | null>(null);
@@ -86,7 +102,7 @@ export function AmountStep(props: Props) {
       </div>
 
       <div className="flex flex-wrap gap-2" role="group" aria-label="Quick amounts">
-        {props.quickAmounts.map((q) => (
+        {chipAmounts(props.quickAmounts, props.limits).map((q) => (
           <button
             key={q}
             type="button"
