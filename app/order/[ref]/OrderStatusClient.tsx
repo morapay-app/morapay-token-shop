@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Receipt } from "@/components/Receipt";
+import { NewOrderButton } from "@/components/NewOrderButton";
 import { CancelOrder } from "@/components/CancelOrder";
 import type { OrderReceipt } from "@/lib/morapay/receipt";
 import type { RampPhase } from "@/lib/morapay/status";
@@ -74,7 +75,22 @@ export function OrderStatusClient({ orderRef }: { orderRef: string }) {
     );
   }
   if (!receipt) return <div className="card p-6 skeleton h-40" aria-label="Loading order" />;
-  if (receipt.phase === "completed") return <Receipt receipt={receipt} wallet={wallet} />;
+  const newOrder = () => {
+    try {
+      localStorage.removeItem("mp_order");
+    } catch {
+      /* ignore */
+    }
+    window.location.assign("/");
+  };
+  if (receipt.phase === "completed") {
+    return (
+      <div className="space-y-4">
+        <Receipt receipt={receipt} wallet={wallet} />
+        <NewOrderButton onClick={newOrder} />
+      </div>
+    );
+  }
 
   return (
     <div className="card p-5 space-y-2">
@@ -96,6 +112,7 @@ export function OrderStatusClient({ orderRef }: { orderRef: string }) {
           }}
         />
       ) : null}
+      {FINAL.includes(receipt.phase) ? <NewOrderButton onClick={newOrder} /> : null}
     </div>
   );
 }

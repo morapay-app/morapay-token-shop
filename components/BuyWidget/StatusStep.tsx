@@ -5,6 +5,7 @@ import type { OrderReceipt } from "@/lib/morapay/receipt";
 import { OrderProgress, TrackOrderLink, buySteps } from "@/components/OrderProgress";
 import { Receipt } from "@/components/Receipt";
 import { WaitCountdown } from "./WaitCountdown";
+import { NewOrderButton } from "@/components/NewOrderButton";
 
 type Props = {
   step: BuyStep;
@@ -18,6 +19,7 @@ type Props = {
   waitStartedAt?: number | null;
   onWaitTimeout?: () => void;
   onRetry: () => void;
+  onNewOrder: () => void;
 };
 
 export function StatusStep(props: Props) {
@@ -42,12 +44,17 @@ export function StatusStep(props: Props) {
   }
 
   if (props.step === "completed") {
-    return props.receipt ? (
-      <Receipt receipt={props.receipt} wallet={props.wallet} />
-    ) : (
-      <div className="space-y-2 text-center py-6">
-        <h2 className="font-heading text-xl font-bold">Delivered</h2>
-        <p className="text-xs font-mono text-[var(--mp-text-muted)]">{props.orderRef}</p>
+    return (
+      <div className="space-y-4">
+        {props.receipt ? (
+          <Receipt receipt={props.receipt} wallet={props.wallet} />
+        ) : (
+          <div className="space-y-2 text-center py-6">
+            <h2 className="font-heading text-xl font-bold">Delivered</h2>
+            <p className="text-xs font-mono text-[var(--mp-text-muted)]">{props.orderRef}</p>
+          </div>
+        )}
+        <NewOrderButton onClick={props.onNewOrder} />
       </div>
     );
   }

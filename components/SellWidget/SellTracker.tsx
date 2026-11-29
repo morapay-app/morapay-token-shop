@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { OrderProgress, TrackOrderLink, type ProgressStep } from "@/components/OrderProgress";
 import { Receipt } from "@/components/Receipt";
 import { CancelOrder } from "@/components/CancelOrder";
+import { NewOrderButton } from "@/components/NewOrderButton";
 import type { OrderReceipt } from "@/lib/morapay/receipt";
 
 const POLL_MS = 6000;
@@ -21,10 +22,12 @@ export function SellTracker({
   orderRef,
   ticker,
   children,
+  onNewOrder,
 }: {
   orderRef: string;
   ticker: string;
   children: ReactNode;
+  onNewOrder?: () => void;
 }) {
   const [receipt, setReceipt] = useState<OrderReceipt | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -55,7 +58,14 @@ export function SellTracker({
   }, [orderRef]);
 
   const phase = cancelledHere ? "cancelled" : (receipt?.phase ?? "in_progress");
-  if (receipt && phase === "completed") return <Receipt receipt={receipt} />;
+  if (receipt && phase === "completed") {
+    return (
+      <div className="space-y-4">
+        <Receipt receipt={receipt} />
+        {onNewOrder ? <NewOrderButton onClick={onNewOrder} /> : null}
+      </div>
+    );
+  }
 
   if (phase === "failed" || phase === "cancelled") {
     return (
@@ -67,6 +77,7 @@ export function SellTracker({
           {message ?? `If you already sent ${ticker}, contact support with this reference. Don't send more.`}
         </p>
         <p className="font-mono text-xs break-all">{orderRef}</p>
+        {onNewOrder ? <NewOrderButton onClick={onNewOrder} /> : null}
       </div>
     );
   }

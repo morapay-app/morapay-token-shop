@@ -235,9 +235,15 @@ export function SellWidget() {
     }
   }
 
+  function startNewSell() {
+    setDeposit(null);
+    setAmount("");
+    setError(null);
+  }
+
   if (deposit && memoRequired && deposit.depositMemo) {
     return (
-      <SellTracker orderRef={deposit.ref} ticker={token.ticker}>
+      <SellTracker orderRef={deposit.ref} ticker={token.ticker} onNewOrder={startNewSell}>
         <MemoDepositInstructions
           ticker={token.ticker}
           networkName={chain?.name ?? token.name}
@@ -262,7 +268,7 @@ export function SellWidget() {
       );
     }
     return (
-      <SellTracker orderRef={deposit.ref} ticker={token.ticker}>
+      <SellTracker orderRef={deposit.ref} ticker={token.ticker} onNewOrder={startNewSell}>
         <AddressDepositInstructions
           ticker={token.ticker}
           amount={amount}
