@@ -170,6 +170,33 @@ export async function getRampConfig(ctx: MorapayCallContext = {}): Promise<RampC
   });
 }
 
+const RampBuyLimitsSchema = z.object({
+  buy: z.object({ minFiat: z.coerce.number().nonnegative(), maxFiat: z.coerce.number().positive() }),
+});
+
+/**
+ * Core's live buy range for one currency (GET /ramp/limits). With a token (ticker + chain id) core
+ * narrows it to that token's own liquidity range and admin cap: the same numbers its quotes and
+ * orders enforce. Throws MorapayApiError (core answers 503 while no GHS provider can take a buy).
+ */
+export async function getRampBuyLimits(
+  currency: string,
+  token?: { symbol: string; chainId: number },
+  ctx: MorapayCallContext = {},
+): Promise<{ minFiat: number; maxFiat: number }> {
+  const data = await morapayFetch<unknown>(`${MERCHANT_RAMP}/limits`, {
+    searchParams: {
+      currency: currency.toUpperCase(),
+      token: token?.symbol.toUpperCase(),
+      network: token ? String(token.chainId) : undefined,
+    },
+    buyerIp: ctx.buyerIp,
+    timeoutMs: 10_000,
+  });
+  const { buy } = RampBuyLimitsSchema.parse(data);
+  return { minFiat: buy.minFiat, maxFiat: buy.maxFiat };
+}
+
 export async function getBanks(currency: string, ctx: MorapayCallContext = {}) {
   const data = await morapayFetch<unknown>(`${MERCHANT_RAMP}/banks`, {
     searchParams: { currency: currency.toLowerCase() },

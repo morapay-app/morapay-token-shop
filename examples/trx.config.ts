@@ -34,9 +34,10 @@ const trxConfig = {
       label: "USDT · Tron",
       buy: {
         enabled: true,
+        // Route floors kept from the USDT launch; core sets the max.
         caps: {
-          GHS: { minFiat: 350, maxFiat: 2900 },
-          NGN: { minFiat: 36000, maxFiat: 5000000 },
+          GHS: { minFiat: 350 },
+          NGN: { minFiat: 36000 },
         },
       },
       sell: { enabled: true, minToken: 110, maxToken: 5000 },
@@ -53,8 +54,9 @@ const trxConfig = {
   countries: {
     default: "GH",
     list: [
-      ghana({ caps: { minFiat: 150, maxFiat: 2900 } }),
-      nigeria({ caps: { minFiat: 16000, maxFiat: 5000000 } }),
+      // Route floors for TRX (core's $10 NEAR Intents minimum, with headroom); core sets the max.
+      ghana({ caps: { minFiat: 150 } }),
+      nigeria({ caps: { minFiat: 16000 } }),
     ],
   },
   sell: { enabled: true, minToken: 370, maxToken: 16000 },

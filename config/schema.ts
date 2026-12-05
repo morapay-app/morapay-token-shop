@@ -51,12 +51,17 @@ export const CountrySchema = z.object({
   currency: z.string().length(3),
   enabled: z.boolean(),
   quickAmounts: z.array(z.number()).optional(),
+  /**
+   * Narrows core's live buy range (GET /ramp/limits), never widens it. Core's max applies unless
+   * `hardMaxFiat` opts in to a stricter one; `minFiat` is a floor for a route minimum.
+   */
   caps: z
     .object({
-      minFiat: z.number(),
-      maxFiat: z.number(),
+      minFiat: z.number().positive().optional(),
+      hardMaxFiat: z.number().positive().optional(),
       dailyMaxFiat: z.number().optional(),
     })
+    .strict()
     .optional(),
   methods: z.array(PaymentMethodSchema),
 });
@@ -74,7 +79,10 @@ export const TokenSchema = z.object({
   comingSoon: z.boolean().optional(),
 });
 
-const FiatCapsSchema = z.object({ minFiat: z.number().positive(), maxFiat: z.number().positive() });
+/** Per-token buy floor / opt-in stricter max, inside core's live range for that token. */
+const FiatCapsSchema = z
+  .object({ minFiat: z.number().positive().optional(), hardMaxFiat: z.number().positive().optional() })
+  .strict();
 
 export const ExtraTokenSchema = TokenSchema.extend({
   /** Short picker label (e.g. "PCM · Optimism"). Defaults to the ticker. */
@@ -84,7 +92,7 @@ export const ExtraTokenSchema = TokenSchema.extend({
   buy: z
     .object({
       enabled: z.boolean().default(true),
-      /** Per-currency fiat range (e.g. { GHS: { minFiat, maxFiat } }); narrows the country caps. */
+      /** Per-currency floor / stricter max (e.g. { GHS: { minFiat } }); narrows core's range for this token. */
       caps: z.record(z.string().length(3), FiatCapsSchema).default({}),
     })
     .default({ enabled: true, caps: {} }),
@@ -244,6 +252,12 @@ export const ShopConfigSchema = z
       .default({}),
   })
   .superRefine((cfg, ctx) => {
+    cfg.countries.list.forEach((country, index) => {
+      const caps = country.caps;
+      if (caps?.minFiat != null && caps.hardMaxFiat != null && caps.minFiat > caps.hardMaxFiat) {
+        ctx.addIssue({ code: "custom", message: `${country.code} minFiat is above hardMaxFiat`, path: ["countries", "list", index, "caps"] });
+      }
+    });
     for (const country of cfg.countries.list) {
       if (!country.enabled) continue;
       for (const method of country.methods) {
@@ -278,8 +292,8 @@ export const ShopConfigSchema = z
         ctx.addIssue({ code: "custom", message: "sell.minToken is above sell.maxToken", path: ["extraTokens", index, "sell"] });
       }
       for (const [currency, caps] of Object.entries(extra.buy.caps)) {
-        if (caps.minFiat > caps.maxFiat) {
-          ctx.addIssue({ code: "custom", message: `${currency} minFiat is above maxFiat`, path: ["extraTokens", index, "buy", "caps", currency] });
+        if (caps.minFiat != null && caps.hardMaxFiat != null && caps.minFiat > caps.hardMaxFiat) {
+          ctx.addIssue({ code: "custom", message: `${currency} minFiat is above hardMaxFiat`, path: ["extraTokens", index, "buy", "caps", currency] });
         }
       }
     });

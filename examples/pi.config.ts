@@ -23,8 +23,8 @@ const piConfig = {
     comingSoon: true,
   },
   /**
-   * PCM (ERC-20 on Optimism). One thin Uniswap pool (~$11.6k, 2026-11): orders stay near $100,
-   * under core's listed caps. Shown only while core lists PCM for that direction.
+   * PCM (ERC-20 on Optimism). One thin Uniswap pool (~$11.6k, 2026-11): core's listed cap keeps
+   * orders near $100. Shown only while core lists PCM for that direction.
    */
   extraTokens: [
     {
@@ -41,9 +41,10 @@ const piConfig = {
       hint: "ERC-20 on Optimism. Use a 0x wallet on Optimism, not a Pi wallet. Orders are capped near $100.",
       buy: {
         enabled: true,
+        // Floors only: core caps PCM's max from its pool (GET /ramp/limits?token=PCM&network=10).
         caps: {
-          GHS: { minFiat: 50, maxFiat: 1500 },
-          NGN: { minFiat: 10000, maxFiat: 150000 },
+          GHS: { minFiat: 50 },
+          NGN: { minFiat: 10000 },
         },
       },
       sell: { enabled: true, minToken: 500, maxToken: 5000 },

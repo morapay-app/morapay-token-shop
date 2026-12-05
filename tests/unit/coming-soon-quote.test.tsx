@@ -7,7 +7,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 
 process.env.SHOP_ID = "pi";
 
-/** /api/config as the Pi shop serves it: country caps AND PCM's own caps (both set = the loop case). */
+/** /api/config as the Pi shop serves it: country range AND PCM's own live range. */
 const CONFIG = {
   success: true,
   data: {
@@ -27,7 +27,7 @@ const CONFIG = {
         buy: true,
         sell: true,
         comingSoon: false,
-        buyCaps: { GHS: { minFiat: 50, maxFiat: 1500 } },
+        buyLimits: { GHS: { minFiat: 50, maxFiat: 1270 } },
       },
     ],
     sellEnabled: true,
@@ -42,8 +42,8 @@ const CONFIG = {
         liveSupported: true,
         selectable: true,
         quickAmounts: [50, 100],
-        caps: { minFiat: 50, maxFiat: 2900 },
-        buyLimits: { minFiat: 50, maxFiat: 2900 },
+        caps: { minFiat: 50 },
+        buyLimits: { minFiat: 50, maxFiat: 9900 },
         methods: [{ id: "momo_mtn", kind: "mobile_money", label: "MTN MoMo", enabled: true, selectable: true, comingSoon: false }],
       },
     ],

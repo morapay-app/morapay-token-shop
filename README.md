@@ -96,6 +96,7 @@ One repo builds every shop; `SHOP_ID` picks which.
 
 1. `pnpm new-shop` (or copy a file in `examples/` and list it in `SHOPS` in `shop.config.ts`).
 2. Countries: use the presets in `config/markets.ts`, e.g. `list: [ghana(), nigeria()]`.
+   Buy limits are core's, live: `GET /ramp/limits` for the currency and the shop's token (cached 60 s), the same range in the widget and the order route. Config `caps` (per country, or per extra token under `buy.caps`) only narrow it: `minFiat` for a route minimum, `hardMaxFiat` to opt in to a stricter max. No default caps.
 3. Brand files in `public/brand/<shopId>/`.
 4. Wording: the default copy is for community tokens. Override it with `copy` (`about`, `operator`, `risk`) and `faqExtra`.
 5. Look: set `brand.layoutVariant` to an existing theme, or add one (below).

@@ -10,7 +10,7 @@ import {
 } from "@/lib/morapay/ramp";
 import { MorapayApiError } from "@/lib/morapay/client";
 import { getShopConfig, getHealth, resolveRequestToken } from "@/lib/shop-runtime";
-import { narrowCaps } from "@/lib/quote-amount-bounds";
+import { liveBuyRange } from "@/lib/buy-limits";
 import { jsonOk, jsonErr } from "@/lib/api-response";
 import { bodyIssue, zPositiveAmount } from "@/lib/validate/amount";
 import { clientIp, rateLimit, RL } from "@/lib/ratelimit";
@@ -124,8 +124,30 @@ export async function POST(req: Request) {
       return jsonErr({ message: "Payment method not available.", status: 400 }, 400);
     }
 
-    // Fresh quote — ignore client token overrides
+    // Server-side limits: core's live range for this currency and token, narrowed by config floors.
+    // Fails closed: no core range (and no recent cached one) means no order, never the old config caps.
     const morapayCtx = { buyerIp: ip };
+    const currency = body.currency.toUpperCase();
+    if (currency !== country.currency.toUpperCase()) {
+      return jsonErr({ message: "Currency not available.", status: 400 }, 400);
+    }
+    const limits = await liveBuyRange(shop, token, currency, morapayCtx);
+    if (!limits.ok) {
+      return jsonErr(limits.error, limits.error.status);
+    }
+    const amountNum = Number(body.fiatAmount);
+    if (amountNum < limits.range.minFiat || amountNum > limits.range.maxFiat) {
+      return jsonErr(
+        {
+          code: amountNum < limits.range.minFiat ? "amount.below_min" : "amount.above_max",
+          message: `Amount must be between ${limits.range.minFiat} and ${limits.range.maxFiat} ${currency}.`,
+          status: 400,
+        },
+        400,
+      );
+    }
+
+    // Fresh quote — ignore client token overrides
     const quote = await getQuote(
       {
         action: "ONRAMP",
@@ -141,20 +163,6 @@ export async function POST(req: Request) {
       token.chainId,
       token.contract,
     );
-
-    const amountNum = Number(body.fiatAmount);
-    const caps = narrowCaps(country.caps, token.buyCaps[body.currency.toUpperCase()]);
-    if (caps) {
-      if (amountNum < caps.minFiat || amountNum > caps.maxFiat) {
-        return jsonErr(
-          {
-            message: `Amount must be between ${caps.minFiat} and ${caps.maxFiat} ${body.currency.toUpperCase()}.`,
-            status: 400,
-          },
-          400,
-        );
-      }
-    }
 
     let phoneLocal: string | undefined;
     if (body.methodKind === "mobile_money") {
