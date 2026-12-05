@@ -51,7 +51,8 @@ export function ghana(opts: { caps?: Caps; card?: boolean } = {}): Country {
     currency: "GHS",
     enabled: true,
     quickAmounts: [50, 100, 200, 500],
-    caps: opts.caps ?? { minFiat: 50, maxFiat: 2900 },
+    // No default caps: core's live range (per token) is the limit. Pass caps only for a route floor.
+    ...(opts.caps ? { caps: opts.caps } : {}),
     methods: [...ghanaMomo, bankTransfer, ...(opts.card ? [cardOff] : [])],
   };
 }
@@ -62,7 +63,7 @@ export function nigeria(opts: { caps?: Caps } = {}): Country {
     currency: "NGN",
     enabled: true,
     quickAmounts: [5000, 10000, 25000, 50000],
-    caps: opts.caps ?? { minFiat: 3000, maxFiat: 5000000 },
+    ...(opts.caps ? { caps: opts.caps } : {}),
     methods: [bankTransfer],
   };
 }

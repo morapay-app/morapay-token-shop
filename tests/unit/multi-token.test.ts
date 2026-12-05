@@ -20,6 +20,11 @@ const core = vi.hoisted(() => ({
   initiateOnramp: vi.fn(),
   initiateOfframp: vi.fn(),
   confirmOfframp: vi.fn(),
+  /** Core's live /ramp/limits buy range per "CUR:TICKER" (PCM is capped by its pool). */
+  limits: {
+    "GHS:PCM": { minFiat: 20, maxFiat: 1270 },
+    "NGN:PCM": { minFiat: 3000, maxFiat: 143280 },
+  } as Record<string, { minFiat: number; maxFiat: number }>,
 }));
 
 /**
@@ -56,6 +61,8 @@ vi.mock("@/lib/morapay/ramp", async (importOriginal) => {
       ],
       supportedOfframpSources: [],
     }),
+    getRampBuyLimits: async (currency: string, token?: { symbol: string }) =>
+      core.limits[`${currency}:${token?.symbol}`] ?? { minFiat: 20, maxFiat: 9900 },
     getQuote: core.getQuote,
     initiateOnramp: core.initiateOnramp,
     initiateOfframp: core.initiateOfframp,
@@ -109,7 +116,7 @@ describe("config and helpers", () => {
       ["PCM", 10, false],
     ]);
     expect(findShopToken(pi, null)?.ticker).toBe("PI");
-    expect(findShopToken(pi, "pcm")).toMatchObject({ contract: PCM, chainName: "Optimism", buyCaps: { GHS: { maxFiat: 1500 } } });
+    expect(findShopToken(pi, "pcm")).toMatchObject({ contract: PCM, chainName: "Optimism", buyCaps: { GHS: { minFiat: 50 } } });
     expect(findShopToken(pi, "MILAN")).toBeNull();
     for (const name of ["amem", "griot", "ipod", "milan", "wikicat", "xrp"]) {
       const shop = ShopConfigSchema.parse((await import(`@/examples/${name}.config.ts`)).default);
@@ -131,15 +138,15 @@ describe("config and helpers", () => {
     expect(bad({ chainId: 31415926 })).toBe(false);
   });
 
-  it("buy caps narrow the country range; sell range is per token", async () => {
-    const { onrampAmountBoundsError } = await import("@/lib/quote-amount-bounds");
+  it("PCM's buy floor sits on core's live range (core's max wins); sell range is per token", async () => {
+    const { liveBuyRange } = await import("@/lib/buy-limits");
     const { sellAmountError } = await import("@/lib/sell");
     const { ShopConfigSchema } = await import("@/config/schema");
     const { findShopToken } = await import("@/lib/shop-tokens");
     const pi = ShopConfigSchema.parse((await import("@/examples/pi.config")).default);
     const pcm = findShopToken(pi, "PCM")!;
-    expect(onrampAmountBoundsError("2000", "GHS", pi, pcm)).toMatchObject({ code: "amount.above_max" });
-    expect(onrampAmountBoundsError("2000", "GHS", pi)).toBeNull();
+    expect(await liveBuyRange(pi, pcm, "GHS")).toMatchObject({ ok: true, range: { minFiat: 50, maxFiat: 1270 } });
+    expect(await liveBuyRange(pi, pcm, "NGN")).toMatchObject({ ok: true, range: { minFiat: 10000, maxFiat: 143280 } });
     expect(sellAmountError("6000", pi, pcm)).toBe("Maximum sell amount is 5000 PCM");
     expect(sellAmountError("6000", pi)).toBeNull();
   });

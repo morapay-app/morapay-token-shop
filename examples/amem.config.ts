@@ -92,8 +92,8 @@ const amemConfig = {
   countries: {
     default: "GH",
     list: [
-      ghana({ caps: { minFiat: 50, maxFiat: 1000 }, card: true }),
-      nigeria({ caps: { minFiat: 3000, maxFiat: 200000 } }),
+      ghana({ card: true }),
+      nigeria(),
       ...plannedMarkets,
     ],
   },

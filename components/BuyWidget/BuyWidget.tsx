@@ -20,7 +20,6 @@ import { CancelOrder } from "@/components/CancelOrder";
 import { saveOrderCancel } from "@/lib/order-cancel-copy";
 import { TokenPicker } from "@/components/TokenPicker";
 import { SmartWalletConfirm, SMART_WALLET_CODE } from "@/components/BuyWidget/SmartWalletConfirm";
-import { narrowCaps } from "@/lib/quote-amount-bounds";
 
 type ApiToken = {
   ticker: string;
@@ -36,7 +35,10 @@ type ApiToken = {
   sell: boolean;
   /** Shown as "soon" in the picker: selectable for a price only, never ordered. */
   comingSoon?: boolean;
-  buyCaps?: Record<string, { minFiat: number; maxFiat: number }>;
+  /** Live range per currency (core's /ramp/limits for this token, narrowed by config floors). */
+  buyLimits?: Record<string, { minFiat: number; maxFiat: number }>;
+  /** Per currency: why it can't be bought right now (core's message). */
+  buyUnavailable?: Record<string, string>;
 };
 
 type ShopApiConfig = {
@@ -55,6 +57,7 @@ type ShopApiConfig = {
     selectable: boolean;
     quickAmounts?: number[];
     buyLimits?: { minFiat: number; maxFiat: number };
+    buyUnavailable?: string;
     methods: Array<{
       id: string;
       kind: "mobile_money" | "bank_transfer" | "card";
@@ -161,13 +164,17 @@ export function BuyWidget() {
   const token = pickerTokens.find((t) => t.ticker === ticker) ?? buyTokens[0] ?? config?.token;
   const quoteOnly = token != null && "comingSoon" in token && token.comingSoon === true;
   const tokenTicker = token?.ticker ?? "";
-  const buyLimits = narrowCaps(
-    activeCountry?.buyLimits,
-    token && "buyCaps" in token ? token.buyCaps?.[state.currency.toUpperCase()] : undefined,
-  );
-  // narrowCaps returns a new object each render when both country and token caps exist (PCM): read
-  // it through a ref so fetchQuote (and the quote effect) don't re-run on every render, which kept
-  // re-sending the quote and left the spinner on forever.
+  const currencyKey = state.currency.toUpperCase();
+  const tokenLimits = token && "buyLimits" in token ? token.buyLimits : undefined;
+  const tokenUnavailable = token && "buyUnavailable" in token ? token.buyUnavailable?.[currencyKey] : undefined;
+  // The token's own live range; the country's (open token) only when the token carries none (a
+  // coming-soon token priced for display).
+  const buyLimits = tokenLimits
+    ? tokenLimits[currencyKey]
+    : activeCountry?.buyLimits;
+  const buyUnavailable = tokenLimits ? tokenUnavailable : activeCountry?.buyUnavailable;
+  // Read through a ref so fetchQuote (and the quote effect) don't re-run when the object identity
+  // changes between renders.
   const buyLimitsRef = useRef(buyLimits);
   buyLimitsRef.current = buyLimits;
 
@@ -490,6 +497,7 @@ export function BuyWidget() {
           quoteError={quoteError}
           quickAmounts={activeCountry.quickAmounts ?? []}
           limits={buyLimits}
+          unavailable={buyUnavailable}
           showFee={config.fees.showFeeLine}
           countries={config.countries}
           country={state.country}

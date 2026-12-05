@@ -12,6 +12,8 @@ type Props = {
   quoteError?: string | null;
   quickAmounts: number[];
   limits?: { minFiat: number; maxFiat: number };
+  /** Core can't take buys in this currency right now (its message); blocks Continue. */
+  unavailable?: string;
   showFee: boolean;
   countries: Array<{ code: string; currency: string; selectable: boolean }>;
   country: string;
@@ -48,7 +50,7 @@ export function AmountStep(props: Props) {
   const within =
     !props.limits ||
     (amountNum >= props.limits.minFiat && amountNum <= props.limits.maxFiat);
-  const canNext = amountNum > 0 && within && !!props.quote && !props.quoteOnly;
+  const canNext = amountNum > 0 && within && !!props.quote && !props.quoteOnly && !props.unavailable;
 
   const lockSec =
     props.quote && props.rateLockSeconds != null ? props.rateLockSeconds : 0;
@@ -95,9 +97,11 @@ export function AmountStep(props: Props) {
           aria-describedby="amount-hint"
         />
         <p id="amount-hint" className="mt-2 text-sm text-[var(--mp-text-muted)]">
-          {props.limits
-            ? `Min ${props.limits.minFiat} · Max ${props.limits.maxFiat} ${props.currency}`
-            : null}
+          {props.unavailable
+            ? props.unavailable
+            : props.limits
+              ? `Min ${props.limits.minFiat} · Max ${props.limits.maxFiat} ${props.currency}`
+              : null}
         </p>
       </div>
 

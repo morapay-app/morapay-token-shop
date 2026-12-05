@@ -1,5 +1,7 @@
 import type { ShopConfig, PaymentMethod, CountryConfig } from "@/config/schema";
 import type { RampConfig } from "@/lib/morapay/ramp";
+import type { FiatRange } from "@/lib/quote-amount-bounds";
+import type { LiveBuyRange } from "@/lib/buy-limits";
 
 export type MergedMethod = PaymentMethod & {
   selectable: boolean;
@@ -15,7 +17,10 @@ export type MergedCountry = {
   quickAmounts?: number[];
   caps?: CountryConfig["caps"];
   methods: MergedMethod[];
-  buyLimits?: { minFiat: number; maxFiat: number };
+  /** Live range for the shop's open token: core's /ramp/limits, narrowed by config floors. */
+  buyLimits?: FiatRange;
+  /** Set instead of buyLimits while core cannot take buys in this currency (or limits can't be read). */
+  buyUnavailable?: string;
 };
 
 function corridorFor(live: RampConfig, currency: string) {
@@ -31,6 +36,8 @@ export function mergeCountries(
   shop: ShopConfig,
   live: RampConfig | null,
   direction: "buy" | "sell" = "buy",
+  /** Live buy range per currency (upper-case) for the open token; never the config caps alone. */
+  liveBuy?: Record<string, LiveBuyRange>,
 ): MergedCountry[] {
   const supported = new Set(
     (live?.supportedCurrencies ?? []).map((c) => c.toLowerCase()),
@@ -56,17 +63,7 @@ export function mergeCountries(
       };
     });
 
-    let buyLimits = country.caps
-      ? { minFiat: country.caps.minFiat, maxFiat: country.caps.maxFiat }
-      : undefined;
-    if (corridor?.buyLimits && buyLimits) {
-      buyLimits = {
-        minFiat: Math.max(buyLimits.minFiat, corridor.buyLimits.minFiat),
-        maxFiat: Math.min(buyLimits.maxFiat, corridor.buyLimits.maxFiat),
-      };
-    } else if (corridor?.buyLimits) {
-      buyLimits = { ...corridor.buyLimits };
-    }
+    const buyRange = liveBuy?.[country.currency.toUpperCase()];
 
     return {
       code: country.code,
@@ -77,7 +74,8 @@ export function mergeCountries(
       quickAmounts: country.quickAmounts,
       caps: country.caps,
       methods,
-      buyLimits,
+      ...(buyRange?.ok ? { buyLimits: buyRange.range } : {}),
+      ...(buyRange && !buyRange.ok ? { buyUnavailable: buyRange.error.message } : {}),
     };
   });
 }

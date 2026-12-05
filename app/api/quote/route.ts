@@ -4,7 +4,8 @@ import { asMorapayApiError, isMorapayApiError } from "@/lib/morapay/client";
 import { getShopConfig, resolveRequestToken } from "@/lib/shop-runtime";
 import { jsonOk, jsonErr } from "@/lib/api-response";
 import { bodyIssue, zPositiveAmount } from "@/lib/validate/amount";
-import { onrampAmountBoundsError } from "@/lib/quote-amount-bounds";
+import { buyAmountRangeError } from "@/lib/quote-amount-bounds";
+import { liveBuyRange } from "@/lib/buy-limits";
 import { sellAmountError } from "@/lib/sell";
 import {
   isBelowMinimumQuoteError,
@@ -26,6 +27,7 @@ const BodySchema = z.object({
 
 export async function POST(req: Request) {
   let inputCurrency: string | undefined;
+  let liveMinFiat: number | undefined;
   try {
     const ip = clientIp(req.headers);
     const rl = await rateLimit(`quote:${ip}`, RL.quote.limit, RL.quote.windowMs);
@@ -54,13 +56,11 @@ export async function POST(req: Request) {
     }
     const token = resolved.token;
 
-    if (body.action === "ONRAMP") {
-      const boundsErr = onrampAmountBoundsError(
-        body.inputAmount,
-        body.inputCurrency,
-        shop,
-        token,
-      );
+    if (body.action === "ONRAMP" && !token.comingSoon) {
+      // Same live range as the order route; unreadable limits leave the price to core's quote.
+      const limits = await liveBuyRange(shop, token, body.inputCurrency, { buyerIp: ip });
+      liveMinFiat = limits.ok ? limits.range.minFiat : undefined;
+      const boundsErr = limits.ok ? buyAmountRangeError(body.inputAmount, body.inputCurrency, limits.range) : null;
       if (boundsErr?.code === "amount.above_max") {
         return jsonErr(boundsErr, boundsErr.status);
       }
@@ -120,14 +120,9 @@ export async function POST(req: Request) {
     const status = morapay?.status ?? 502;
     if (isMorapayApiError(err) && morapay) {
       const currency = inputCurrency?.toUpperCase();
-      const country = currency
-        ? getShopConfig().countries.list.find(
-            (c) => c.currency.toUpperCase() === currency,
-          )
-        : undefined;
       const message = isBelowMinimumQuoteError(morapay.code, morapay.message)
         ? quoteClientMessage(morapay.code, morapay.message, {
-            minFiat: country?.caps?.minFiat,
+            minFiat: liveMinFiat,
             currency,
           })
         : morapay.message;

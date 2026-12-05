@@ -1,7 +1,7 @@
 import type { ShopConfig } from "@/config/schema";
 import { getChain } from "@/config/chains";
 
-type FiatCaps = { minFiat: number; maxFiat: number };
+type FiatCaps = { minFiat?: number; hardMaxFiat?: number };
 
 /** One token a shop offers: the primary `token`, then any `extraTokens`, in config order. */
 export type ShopToken = ShopConfig["token"] & {
@@ -15,7 +15,7 @@ export type ShopToken = ShopConfig["token"] & {
   chainName: string;
   buyEnabled: boolean;
   sellEnabled: boolean;
-  /** Per-currency (upper-case) fiat range; narrows the country caps. */
+  /** Per-currency (upper-case) floor / opt-in stricter max inside core's live range. */
   buyCaps: Record<string, FiatCaps>;
   sellMinToken?: number;
   sellMaxToken?: number;

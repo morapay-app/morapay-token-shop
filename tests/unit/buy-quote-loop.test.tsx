@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 
 process.env.SHOP_ID = "pi";
 
-/** /api/config as the Pi shop serves it: country caps AND PCM's own caps (both set = the loop case). */
+/** /api/config as the Pi shop serves it: country range AND PCM's own live range. */
 const CONFIG = {
   success: true,
   data: {
@@ -23,7 +23,7 @@ const CONFIG = {
         buy: true,
         sell: true,
         comingSoon: false,
-        buyCaps: { GHS: { minFiat: 50, maxFiat: 1500 } },
+        buyLimits: { GHS: { minFiat: 50, maxFiat: 1270 } },
       },
     ],
     sellEnabled: true,
@@ -38,8 +38,8 @@ const CONFIG = {
         liveSupported: true,
         selectable: true,
         quickAmounts: [50, 100],
-        caps: { minFiat: 50, maxFiat: 2900 },
-        buyLimits: { minFiat: 50, maxFiat: 2900 },
+        caps: { minFiat: 50 },
+        buyLimits: { minFiat: 50, maxFiat: 9900 },
         methods: [{ id: "momo_mtn", kind: "mobile_money", label: "MTN MoMo", enabled: true, selectable: true, comingSoon: false }],
       },
     ],
@@ -100,5 +100,31 @@ describe("buy quote with country and token caps (Pi shop PCM)", () => {
     }
     expect(quotes).toBe(1);
     expect(await screen.findByText(/183\.09/)).toBeTruthy();
+    // PCM's own live range, not the country's.
+    expect(screen.getByText("Min 50 · Max 1270 GHS")).toBeTruthy();
+  });
+
+  it("shows core's message and blocks Continue while the currency can't be bought", async () => {
+    const down = structuredClone(CONFIG);
+    const pcm = down.data.tokens[1] as Record<string, unknown>;
+    pcm.buyLimits = {};
+    pcm.buyUnavailable = { GHS: "GHS buys are unavailable right now. Try again shortly." };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (String(url).startsWith("/api/config")) return new Response(JSON.stringify(down));
+        if (String(url).startsWith("/api/quote")) return new Response(JSON.stringify(QUOTE));
+        return new Response(JSON.stringify({ success: true, data: {} }));
+      }),
+    );
+    const { BuyWidget } = await import("@/components/BuyWidget/BuyWidget");
+    render(<BuyWidget />);
+    expect(await screen.findByText("GHS buys are unavailable right now. Try again shortly.")).toBeTruthy();
+    const input = document.getElementById("amount") as HTMLInputElement;
+    await act(async () => {
+      fireEvent.change(input, { target: { value: "100" } });
+    });
+    await screen.findByText(/183\.09/);
+    expect((screen.getByRole("button", { name: /continue/i }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
