@@ -40,12 +40,8 @@ const piConfig = {
       label: "PCM · OP",
       hint: "ERC-20 on Optimism. Use a 0x wallet on Optimism, not a Pi wallet. Orders are capped near $100.",
       buy: {
+        // Range from core (GET /ramp/limits?token=PCM&network=10): its pool caps the max.
         enabled: true,
-        // Floors only: core caps PCM's max from its pool (GET /ramp/limits?token=PCM&network=10).
-        caps: {
-          GHS: { minFiat: 50 },
-          NGN: { minFiat: 10000 },
-        },
       },
       sell: { enabled: true, minToken: 500, maxToken: 5000 },
     },

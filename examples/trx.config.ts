@@ -34,7 +34,7 @@ const trxConfig = {
       label: "USDT · Tron",
       buy: {
         enabled: true,
-        // Route floors kept from the USDT launch; core sets the max.
+        // Route floor: core's $20 NEAR Intents minimum for USDT on Tron, with headroom; core sets the max.
         caps: {
           GHS: { minFiat: 350 },
           NGN: { minFiat: 36000 },
