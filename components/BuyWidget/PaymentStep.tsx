@@ -1,6 +1,8 @@
 "use client";
 
 import { parsePhoneForCountry } from "@/lib/validate/phone";
+import { useAccountName } from "@/components/SellWidget/useAccountName";
+import { NgnPayerFields } from "./NgnPayerFields";
 
 type Method = {
   id: string;
@@ -20,6 +22,11 @@ type Props = {
   showNameField: boolean;
   error: string | null;
   country: string;
+  currency: string;
+  payerBankCode: string;
+  payerAccount: string;
+  onPayerBank: (code: string) => void;
+  onPayerAccount: (account: string) => void;
   onMethod: (
     id: string,
     kind: Method["kind"],
@@ -32,15 +39,20 @@ type Props = {
 };
 
 export function PaymentStep(props: Props) {
+  // NGN is bank transfer only: no method choice, just the account the customer pays from.
+  const isNgn = props.currency.toUpperCase() === "NGN";
   const selected = props.methods.find((m) => m.id === props.methodId);
   const isMomo = selected?.kind === "mobile_money";
   const phoneOk = !isMomo || parsePhoneForCountry(props.phone, props.country).ok;
-  const canNext = !!selected?.selectable && phoneOk;
+  const { check, retry } = useAccountName(isNgn ? "NGN" : props.currency, props.payerBankCode, props.payerAccount);
+  const payerOk = !isNgn || check.state === "ok";
+  const canNext = !!selected?.selectable && phoneOk && payerOk && (!isNgn || selected.kind === "bank_transfer");
 
   return (
     <div className="space-y-5">
       <h2 className="font-heading text-xl font-bold">Payment</h2>
 
+      {!isNgn && (
       <div className="flex flex-wrap gap-2" role="listbox" aria-label="Payment method">
         {props.methods.map((m) => (
           <button
@@ -63,6 +75,18 @@ export function PaymentStep(props: Props) {
           </button>
         ))}
       </div>
+      )}
+
+      {isNgn && (
+        <NgnPayerFields
+          bankCode={props.payerBankCode}
+          account={props.payerAccount}
+          check={check}
+          onRetry={retry}
+          onBank={props.onPayerBank}
+          onAccount={props.onPayerAccount}
+        />
+      )}
 
       {isMomo && (
         <div className="space-y-3">
@@ -102,7 +126,7 @@ export function PaymentStep(props: Props) {
         </div>
       )}
 
-      {selected?.kind === "bank_transfer" && (
+      {selected?.kind === "bank_transfer" && !isNgn && (
         <p className="text-sm text-[var(--mp-text-muted)]">
           After you confirm, we will show bank deposit details. Transfer the
           exact amount with the reference provided.

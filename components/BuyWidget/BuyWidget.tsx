@@ -264,6 +264,17 @@ export function BuyWidget() {
     };
   }, [state.amount, state.currency, fetchQuote]);
 
+  // NGN pays by bank transfer only, so it is picked for the customer.
+  const ngnBank =
+    state.currency.toUpperCase() === "NGN"
+      ? activeCountry?.methods.find((m) => m.kind === "bank_transfer" && m.selectable)
+      : undefined;
+  useEffect(() => {
+    if (state.step === "payment" && ngnBank && state.methodId !== ngnBank.id) {
+      dispatch({ type: "SET_METHOD", methodId: ngnBank.id, methodKind: "bank_transfer" });
+    }
+  }, [state.step, state.methodId, ngnBank]);
+
   const rateLockPaused = state.step === "submitting";
 
   const rateLockSeconds = useQuoteRateLock({
@@ -348,6 +359,9 @@ export function BuyWidget() {
           phoneNumber: state.phone || undefined,
           networkProvider: state.networkProvider || undefined,
           customerName: state.customerName || undefined,
+          ...(state.currency.toUpperCase() === "NGN"
+            ? { payerBankCode: state.payerBankCode, payerAccountNumber: state.payerAccount }
+            : {}),
           token: tokenTicker || undefined,
           ...(confirmSmartWallet ? { confirmSmartWallet: true } : {}),
           // Deliberately send a fake token address — server must ignore it
@@ -357,7 +371,9 @@ export function BuyWidget() {
       const j = await res.json();
       if (!j.success) {
         const back =
-          j.code === "name_mismatch" || j.code === "account_lookup_failed";
+          j.code === "name_mismatch" ||
+          j.code === "account_lookup_failed" ||
+          j.code === "payer_account";
         dispatch({
           type: "SUBMIT_ERR",
           message: j.message,
@@ -525,6 +541,11 @@ export function BuyWidget() {
           showNameField={state.showNameField}
           error={state.error}
           country={state.country}
+          currency={state.currency}
+          payerBankCode={state.payerBankCode}
+          payerAccount={state.payerAccount}
+          onPayerBank={(code) => dispatch({ type: "SET_PAYER_BANK", payerBankCode: code })}
+          onPayerAccount={(account) => dispatch({ type: "SET_PAYER_ACCOUNT", payerAccount: account })}
           onMethod={(id, kind, networkProvider) => {
             dispatch({
               type: "SET_METHOD",

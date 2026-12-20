@@ -39,7 +39,8 @@ function unavailable() {
 /** Name on a Nigerian bank account. Upstream messages name providers, so none are passed on. */
 export async function POST(req: Request) {
   const shop = getShopConfig();
-  if (!shop.sell.enabled || !shopCurrencies(shop).includes("NGN")) {
+  // NGN buys need it for the paying account; NGN sells for the payout account.
+  if (!shopCurrencies(shop).includes("NGN")) {
     return jsonErr({ code: "account.name.off", message: "Name check is not available.", status: 404 }, 404);
   }
 

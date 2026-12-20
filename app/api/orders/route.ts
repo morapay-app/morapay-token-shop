@@ -7,6 +7,7 @@ import {
   sendMobileMoney,
   confirmOnramp,
   listTransactions,
+  getBanks,
 } from "@/lib/morapay/ramp";
 import { MorapayApiError } from "@/lib/morapay/client";
 import { getShopConfig, getHealth, resolveRequestToken } from "@/lib/shop-runtime";
@@ -22,6 +23,7 @@ import { resolvePayoutDestinationTag } from "@/lib/validate/destination-tag";
 import { merchantCoreTokenAddress } from "@/lib/morapay/core-token";
 import { parseBankDeposit } from "@/lib/morapay/bank-deposit";
 import { parsePhoneForCountry, maskPhone } from "@/lib/validate/phone";
+import { isNuban } from "@/lib/sell";
 import { REFERRAL_COOKIE, resolveReferral } from "@/lib/referral";
 
 export const dynamic = "force-dynamic";
@@ -36,6 +38,9 @@ const BodySchema = z.object({
   phoneNumber: z.string().optional(),
   networkProvider: z.string().optional(),
   customerName: z.string().optional(),
+  /** NGN buys: the bank and 10-digit account the customer pays from. */
+  payerBankCode: z.string().max(32).optional(),
+  payerAccountNumber: z.string().max(32).optional(),
   // Ignored — server overrides from config
   target_token_address: z.string().optional(),
   target_chain_id: z.union([z.string(), z.number()]).optional(),
@@ -46,6 +51,21 @@ const BodySchema = z.object({
   /** Set after the customer confirms a smart-contract wallet (core answered recipient.is.smart.wallet). */
   confirmSmartWallet: z.boolean().optional(),
 });
+
+/** Shown when the paying account is missing or core refuses it. Never core's field names. */
+const PAYER_ACCOUNT_MESSAGE = "Enter the bank account you'll pay from.";
+const PAYER_CODE = "payer_account";
+
+function payerAccountError() {
+  return jsonErr({ code: PAYER_CODE, message: PAYER_ACCOUNT_MESSAGE, status: 400 }, 400);
+}
+
+/** Core refusals about the paying account (codes, or a message naming its fields). */
+function isPayerAccountRefusal(err: MorapayApiError): boolean {
+  const code = String(err.code ?? "").toUpperCase();
+  if (code.startsWith("NGN_PAYER")) return true;
+  return /payer_?(account|bank)|payer(Account|Bank)/i.test(err.message);
+}
 
 function isOpenStatus(status: unknown): boolean {
   const s = String(status ?? "").toUpperCase();
@@ -164,6 +184,20 @@ export async function POST(req: Request) {
       token.contract,
     );
 
+    // NGN is bank transfer only, and core needs the account the money comes from.
+    let payer: { bankCode: string; accountNumber: string } | undefined;
+    if (currency === "NGN") {
+      if (body.methodKind !== "bank_transfer") {
+        return jsonErr({ message: "Payment method not available.", status: 400 }, 400);
+      }
+      const bankCode = body.payerBankCode?.trim() ?? "";
+      const accountNumber = body.payerAccountNumber?.trim() ?? "";
+      if (!bankCode || !isNuban(accountNumber)) return payerAccountError();
+      const banks = await getBanks("ngn", morapayCtx);
+      if (!banks.institutions.some((i) => i.code === bankCode)) return payerAccountError();
+      payer = { bankCode, accountNumber };
+    }
+
     let phoneLocal: string | undefined;
     if (body.methodKind === "mobile_money") {
       if (!body.phoneNumber) {
@@ -249,6 +283,7 @@ export async function POST(req: Request) {
       referral_code: referral,
       turnstileToken: body.turnstileToken,
       payment_method: body.methodKind,
+      ...(payer ? { payer_bank_code: payer.bankCode, payer_account_number: payer.accountNumber } : {}),
       ...(tag.value != null ? { payout_destination_tag: tag.value } : {}),
     };
 
@@ -337,6 +372,12 @@ export async function POST(req: Request) {
             requestId: err.requestId,
             status: 400,
           },
+          400,
+        );
+      }
+      if (isPayerAccountRefusal(err)) {
+        return jsonErr(
+          { code: PAYER_CODE, message: PAYER_ACCOUNT_MESSAGE, requestId: err.requestId, status: 400 },
           400,
         );
       }

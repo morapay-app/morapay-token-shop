@@ -38,6 +38,9 @@ export type BuyState = {
   networkProvider: string;
   phone: string;
   customerName: string;
+  /** NGN buys: the bank and 10-digit account the customer pays from. */
+  payerBankCode: string;
+  payerAccount: string;
   wallet: string;
   payoutDestinationTag: string;
   quote: QuoteView | null;
@@ -62,6 +65,8 @@ export type BuyAction =
   | { type: "SET_PHONE"; phone: string; networkHint?: string }
   | { type: "SET_NETWORK"; networkProvider: string }
   | { type: "SET_NAME"; customerName: string }
+  | { type: "SET_PAYER_BANK"; payerBankCode: string }
+  | { type: "SET_PAYER_ACCOUNT"; payerAccount: string }
   | { type: "SET_WALLET"; wallet: string }
   | { type: "SET_DESTINATION_TAG"; payoutDestinationTag: string }
   | { type: "SET_RISK"; accepted: boolean }
@@ -94,6 +99,8 @@ export const initialBuyState = (country: string, currency: string): BuyState => 
   networkProvider: "",
   phone: "",
   customerName: "",
+  payerBankCode: "",
+  payerAccount: "",
   wallet: "",
   payoutDestinationTag: "",
   quote: null,
@@ -121,6 +128,8 @@ export function buyReducer(state: BuyState, action: BuyAction): BuyState {
         methodId: "",
         methodKind: "",
         networkProvider: "",
+        payerBankCode: "",
+        payerAccount: "",
         quote: null,
         amount: state.amount,
       };
@@ -145,6 +154,10 @@ export function buyReducer(state: BuyState, action: BuyAction): BuyState {
       return { ...state, networkProvider: action.networkProvider };
     case "SET_NAME":
       return { ...state, customerName: action.customerName };
+    case "SET_PAYER_BANK":
+      return { ...state, payerBankCode: action.payerBankCode };
+    case "SET_PAYER_ACCOUNT":
+      return { ...state, payerAccount: action.payerAccount.replace(/\D/g, "").slice(0, 10) };
     case "SET_WALLET":
       return { ...state, wallet: action.wallet };
     case "SET_DESTINATION_TAG":

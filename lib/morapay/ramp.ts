@@ -354,6 +354,9 @@ export type InitiateOnrampBody = {
   payout_destination_tag?: number;
   /** The customer confirmed the destination is their smart-contract wallet (core still refuses plain contracts). */
   allow_contract_recipient?: boolean;
+  /** NGN bank buys: the paying account (required by core). */
+  payer_bank_code?: string;
+  payer_account_number?: string;
 };
 
 export function buildInitiateOnrampPayload(
@@ -394,6 +397,11 @@ export function buildInitiateOnrampPayload(
     ...(body.allow_contract_recipient === true ? { allowContractRecipient: true } : {}),
     shopId: process.env.SHOP_ID,
   };
+
+  if (body.payer_bank_code && body.payer_account_number) {
+    payload.payerBankCode = body.payer_bank_code;
+    payload.payerAccountNumber = body.payer_account_number;
+  }
 
   if (body.payout_destination_tag != null) {
     payload.payoutDestinationTag = body.payout_destination_tag;

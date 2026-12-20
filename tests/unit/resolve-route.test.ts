@@ -95,9 +95,8 @@ describe("POST /api/institutions/resolve", { timeout: 20_000 }, () => {
     expect(upstream).toHaveBeenCalledTimes(RL.accountName.limit);
   });
 
-  it("is closed where selling is off", async () => {
+  it("stays open for NGN buys where selling is off", async () => {
     sellEnabled = false;
-    expect((await post(GOOD)).status).toBe(404);
-    expect(upstream).not.toHaveBeenCalled();
+    expect((await post(GOOD)).status).toBe(200);
   });
 });
