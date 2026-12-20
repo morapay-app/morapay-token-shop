@@ -87,3 +87,29 @@ describe("XRPL ramp payloads", () => {
     expect(info.depositDestinationTag).toBe(424242);
   });
 });
+describe("NGN payer account", () => {
+  const base = {
+    currency: "ngn",
+    fiat_amount: "20000",
+    payout_wallet_address: "0x1111111111111111111111111111111111111111",
+    wallet_address: "0x1111111111111111111111111111111111111111",
+    client_channel: "browser" as const,
+    target_chain_id: "56",
+    target_token_symbol: "WKC",
+    quoted_to_amount: "100",
+    payment_method: "bank_transfer" as const,
+  };
+
+  it("sends the paying bank and account", () => {
+    const payload = buildInitiateOnrampPayload({ ...base, payer_bank_code: "058", payer_account_number: "0123456789" });
+    expect(payload.payerBankCode).toBe("058");
+    expect(payload.payerAccountNumber).toBe("0123456789");
+    expect(payload.paymentMethod).toBe("bank");
+  });
+
+  it("sends neither when one is missing", () => {
+    const payload = buildInitiateOnrampPayload({ ...base, payer_bank_code: "058" });
+    expect(payload.payerBankCode).toBeUndefined();
+    expect(payload.payerAccountNumber).toBeUndefined();
+  });
+});

@@ -4,9 +4,11 @@ import type { AccountNameCheck } from "./useAccountName";
 export function AccountName({
   check,
   onRetry,
+  label = "Paid to",
 }: {
   check: AccountNameCheck;
   onRetry: () => void;
+  label?: string;
 }) {
   return (
     <div id="sell-account-name" className="text-sm mt-2 empty:hidden" aria-live="polite">
@@ -15,7 +17,7 @@ export function AccountName({
       )}
       {check.state === "ok" && (
         <p>
-          Paid to: <span className="font-semibold">{check.name}</span>
+          {label}: <span className="font-semibold">{check.name}</span>
         </p>
       )}
       {check.state === "failed" && (
