@@ -202,6 +202,13 @@ export const ShopConfigSchema = z
       showFeeLine: z.boolean().default(true),
       note: z.string().optional(),
     }),
+    /** Shown in the Terms and Privacy pages. Defaults: the token community, and Morapay's contact email. */
+    legal: z
+      .object({
+        operatorName: z.string().min(1).max(120).optional(),
+        contactEmail: z.string().email().optional(),
+      })
+      .default({}),
     telegram: z.object({
       deskUrl: z.string().url(),
       communityUrl: z.string().url().optional(),
